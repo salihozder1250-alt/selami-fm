@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.SelamiFM" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/red</item>
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+    </style>
+</resources>

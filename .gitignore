@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+.idea/
+*.iml
+.DS_Store
+# Built in CI from tools/make_icons.py and the Anton font
+app/src/main/res/font/
+app/src/main/res/mipmap-*dpi/
+gradle/
+gradlew
+gradlew.bat
