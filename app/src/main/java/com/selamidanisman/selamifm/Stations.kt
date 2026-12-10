@@ -53,11 +53,36 @@ object Stations {
             "https://yayin.radyodurak.com/8016/stream",
             "http://yayin.arabeskfm.biz:8042/")),
         Station("arabeskinmerkezi", "ARABESKİN MERKEZİ", "Damardan", DAMAR, listOf(
+            "https://canli.arabeskinmerkezi.com/9180/stream",
             "http://canli.arabeskinmerkezi.com:9180/stream")),
         Station("efkar", "EFKAR", "Arabesk · Fantezi", DAMAR, listOf(
             "https://playerservices.streamtheworld.com/api/livestream-redirect/EFKAR.mp3")),
         Station("radyo7arabesk", "RADYO 7 ARABESK", "Arabesk", DAMAR, listOf(
             "https://moondigitaledge2.radyotvonline.net/radyo7arabesk/playlist.m3u8")),
+        Station("ferdimuslumorhan", "FERDİ MÜSLÜM ORHAN", "Radyo 7 · Arabesk", DAMAR, listOf(
+            "https://moondigitaledge2.radyotvonline.net/radyo7fmo/playlist.m3u8")),
+        Station("arabeskland", "ARABESKLAND", "Arabesk", DAMAR, listOf(
+            "https://moondigitaledge.radyotvonline.net/arabeskland/playlist.m3u8")),
+        Station("arabeskvadisi", "ARABESK VADİSİ", "Arabesk", DAMAR, listOf(
+            "https://arabeskv.80.yayin.com.tr/stream")),
+        Station("ulusalarabesk", "ULUSAL ARABESK", "Arabesk", DAMAR, listOf(
+            "https://radio.guventechnology.com/9334/stream")),
+        Station("hemdem", "HEMDEM RADYO", "Arabesk · Fantezi", DAMAR, listOf(
+            "http://yayin.hemdemradyo.com/")),
+        Station("meyhane", "RADYO MEYHANE", "Arabesk · Türk sanat · Nostalji", DAMAR, listOf(
+            "https://stream.radiojar.com/14wbvawntg0uv")),
+        Station("kralturk", "KRAL TÜRK FM", "Türkçe", DAMAR, listOf(
+            "https://live.radyositesihazir.com/8032/stream")),
+        Station("gurbetci", "GURBETÇİ FM", "Arabesk · Denizli", DAMAR, listOf(
+            "https://live.radyositesihazir.com/8062/stream")),
+        Station("istanbulunsesi", "İSTANBUL’UN SESİ", "91.8 · Arabesk", DAMAR, listOf(
+            "https://yayin.radyomadyo.com:9180/stream")),
+        Station("gozdefm", "GÖZDE FM", "Arabesk · Fantezi · Kayseri", DAMAR, listOf(
+            "https://sslyayin.radyoyayini.com:7067/stream")),
+        Station("silhouttearabesk", "S1LHOUTTE ARABESK", "Arabesk · İstanbul", DAMAR, listOf(
+            "https://yayin.radyoarabesk.com.tr:8000/stream")),
+        Station("arabeskturkiye", "ARABESK TÜRKİYE", "Arabesk", DAMAR, listOf(
+            "http://arabeskturkiye.xyz:9312/stream")),
 
         Station("powerturk", "POWER TÜRK", "Türkçe pop", TURKIYE, listOf(
             "https://live.powerapp.com.tr/powerturk/abr/powerturk/128/playlist.m3u8")),
