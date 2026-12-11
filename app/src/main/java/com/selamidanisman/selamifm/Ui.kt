@@ -271,7 +271,7 @@ internal fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             T("SELAMİ DANIŞMAN TAKDİM EDER", p.onBar, 11.sp, bold = true, spacing = 2.sp, modifier = Modifier.weight(1f))
-            T(if (p.night) "☾ GECE" else "NİLÜFER", p.gold, 11.sp, bold = true, spacing = 2.sp)
+            T(if (p.night) "GECE AFİŞİ" else "NİLÜFER", p.gold, 11.sp, bold = true, spacing = 2.sp)
             IconButton(Ic.GEAR, p.onBar, "Ayarlar", onSettings)
         }
         LazyColumn(Modifier.weight(1f)) {
@@ -749,9 +749,9 @@ internal fun SettingsScreen(state: RadioState, actions: RadioActions, onBack: ()
             ActionTicket("EKRAN KORUYUCU YAP", "Android ayarlarında “Ekran koruyucu” → Selami FM pikap seç") { actions.openDreamSettings() }
 
             SettingsHeader("ANA EKRAN KUTUCUKLARI")
-            ActionTicket("PLAK (2×2)", "Radyonun kapağı ve çal düğmesi") { actions.pinWidget(WidgetKind.SMALL) }
-            ActionTicket("FAVORİLER (4×2)", "En sevdiğin dört radyo, dokununca çalar") { actions.pinWidget(WidgetKind.FAV) }
-            ActionTicket("ŞERİT (4×1)", "Radyonun adı, şarkı, çal ve sonraki") { actions.pinWidget(WidgetKind.STRIP) }
+            ActionTicket("PLAK · 2X2", "Radyonun kapağı ve çal düğmesi") { actions.pinWidget(WidgetKind.SMALL) }
+            ActionTicket("FAVORİLER · 4X2", "En sevdiğin dört radyo, dokununca çalar") { actions.pinWidget(WidgetKind.FAV) }
+            ActionTicket("ŞERİT · 4X1", "Radyonun adı, şarkı, çal ve sonraki") { actions.pinWidget(WidgetKind.STRIP) }
             T("Kutucukları istediğin zaman ana ekranda basılı tutup taşıyabilir, büyütebilir ya da kaldırabilirsin.",
                 p.muted, 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
 
@@ -859,13 +859,13 @@ internal fun BedsideContent(state: RadioState, onToggle: (() -> Unit)?, onClose:
                     .border(3.dp, Color(0xFF1B1512), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(Modifier.padding(start = 20.dp)) {
-                    Vinyl(240.dp, rotating = state.isPlaying, labelColor = labelColor(station, night)) {
+                Box(Modifier.padding(start = 16.dp)) {
+                    Vinyl(230.dp, rotating = state.isPlaying, labelColor = labelColor(station, night)) {
                         T(station.name, labelText(station), 15.sp, anton = true, align = TextAlign.Center, maxLines = 2,
                             lineHeight = 16.sp, modifier = Modifier.width(80.dp))
                     }
                 }
-                Tonearm(down = state.isPlaying, modifier = Modifier.size(280.dp).offset(x = 70.dp), armColor = Color(0xFFC9C1B4))
+                Tonearm(down = state.isPlaying, modifier = Modifier.size(250.dp).offset(x = 62.dp), armColor = Color(0xFFC9C1B4))
             }
             Spacer(Modifier.height(22.dp))
             T("${station.name} · ${if (state.isPlaying) "CANLI" else "DURAKLATILDI"}", gold, 24.sp, anton = true, spacing = 0.5.sp)

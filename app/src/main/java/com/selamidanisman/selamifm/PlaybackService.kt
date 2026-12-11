@@ -13,6 +13,11 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -77,7 +82,17 @@ class PlaybackService : MediaSessionService() {
 
         player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(
-                DefaultMediaSourceFactory(this)
+                DefaultMediaSourceFactory(
+                    DefaultDataSource.Factory(
+                        this,
+                        // some stations send https listeners on to a plain http server
+                        DefaultHttpDataSource.Factory()
+                            .setAllowCrossProtocolRedirects(true)
+                            .setUserAgent("SelamiFM/1.7 (Android)")
+                            .setConnectTimeoutMs(12_000)
+                            .setReadTimeoutMs(15_000),
+                    ),
+                )
                     .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
             )
             .setAudioAttributes(
@@ -130,6 +145,9 @@ class PlaybackService : MediaSessionService() {
                 refreshWidget()
             }
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = refreshWidget()
+
+            // The song name the station sends inside the stream (ICY or ID3).
+            override fun onMetadata(metadata: Metadata) = showSong(metadata)
         })
 
         connectivity = getSystemService(ConnectivityManager::class.java)
@@ -216,6 +234,32 @@ class PlaybackService : MediaSessionService() {
         refreshWidget()
     }
 
+    /** Puts the song the station is playing into the title everyone sees, without stopping the sound. */
+    private fun showSong(metadata: Metadata) {
+        var title: String? = null
+        var artist: String? = null
+        for (i in 0 until metadata.length()) {
+            when (val e = metadata.get(i)) {
+                is IcyInfo -> title = e.title ?: title
+                is TextInformationFrame -> when (e.id) {
+                    "TIT2" -> title = e.values.firstOrNull() ?: title
+                    "TPE1" -> artist = e.values.firstOrNull() ?: artist
+                }
+            }
+        }
+        val item = player.currentMediaItem ?: return
+        val station = Stations.byId(item.mediaId) ?: return
+        val song = cleanSong(listOfNotNull(artist, title).joinToString(" – "), station) ?: return
+        if (item.mediaMetadata.title?.toString() == song) return
+        val updated = item.buildUpon().setMediaMetadata(
+            item.mediaMetadata.buildUpon()
+                .setTitle(song)
+                .setArtist("${station.name} · Selami FM")
+                .build()
+        ).build()
+        player.replaceMediaItem(player.currentMediaItemIndex, updated)
+    }
+
     private fun retryCurrent() {
         if (!player.playWhenReady) return
         val index = player.currentMediaItemIndex
@@ -286,15 +330,18 @@ class PlaybackService : MediaSessionService() {
         }
 
         /** The song name a station sends with its stream, if it sends one. */
-        fun songTitle(meta: MediaMetadata, station: Station): String? {
-            val title = meta.title?.toString()?.trim().orEmpty()
-            val artist = meta.artist?.toString()?.trim().orEmpty()
-            if (title.isEmpty() || title.equals(station.name, ignoreCase = true)) return null
-            if (title.length < 3 || title.startsWith("http", ignoreCase = true)) return null
-            val full = if (artist.isNotEmpty() && !artist.startsWith("Selami FM") && !title.contains(artist)) {
-                "$artist – $title"
-            } else title
-            return full
+        fun songTitle(meta: MediaMetadata, station: Station): String? =
+            cleanSong(meta.title?.toString().orEmpty(), station)
+
+        /** Drops empty titles, the station's own name, adverts' web addresses and similar. */
+        fun cleanSong(raw: String, station: Station): String? {
+            val t = raw.trim().trim('-', '–', ' ')
+            if (t.length < 3) return null
+            if (t.equals(station.name, ignoreCase = true)) return null
+            val low = t.lowercase()
+            if (low.startsWith("http") || low.contains("www.") || low.contains(".com")) return null
+            if (low.replace(" ", "").contains(station.name.lowercase().replace(" ", "")) && t.length < station.name.length + 6) return null
+            return t
         }
     }
 }
