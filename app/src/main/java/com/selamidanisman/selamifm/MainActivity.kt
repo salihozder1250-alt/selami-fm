@@ -30,6 +30,9 @@ class RadioState {
     var buffering by mutableStateOf(false)
     var hasError by mutableStateOf(false)
     var sleepEndsAt by mutableStateOf(0L)
+    var reconnecting by mutableStateOf(false)
+    var nowPlaying by mutableStateOf<String?>(null)
+    var dataSaver by mutableStateOf(false)
     val favorites = mutableStateListOf<String>()
 }
 
@@ -52,8 +55,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        val prefs = getSharedPreferences("selamifm", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences(PlaybackService.PREFS, Context.MODE_PRIVATE)
         state.favorites.addAll(prefs.getStringSet("favorites", emptySet()) ?: emptySet())
+        state.dataSaver = prefs.getBoolean(PlaybackService.KEY_DATA_SAVER, false)
 
         setContent {
             SelamiApp(
@@ -68,6 +72,15 @@ class MainActivity : ComponentActivity() {
                         if (state.favorites.contains(station.id)) state.favorites.remove(station.id)
                         else state.favorites.add(station.id)
                         prefs.edit().putStringSet("favorites", state.favorites.toSet()).apply()
+                    }
+                    override fun toggleDataSaver() {
+                        val on = !state.dataSaver
+                        state.dataSaver = on
+                        prefs.edit().putBoolean(PlaybackService.KEY_DATA_SAVER, on).apply()
+                        controller?.sendCustomCommand(
+                            SessionCommand(PlaybackService.CMD_DATA_SAVER, Bundle.EMPTY),
+                            Bundle().apply { putBoolean(PlaybackService.ARG_ON, on) },
+                        )
                     }
                     override fun share(station: Station) {
                         val text = "Selami FM'de ${station.name} dinliyorum. Dert, sevda ve bol damar!"
@@ -105,8 +118,11 @@ class MainActivity : ComponentActivity() {
         state.currentId = if (active || state.currentId != null) player.currentMediaItem?.mediaId else null
         state.isPlaying = player.isPlaying
         state.buffering = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
-        state.hasError = player.playerError != null
+        state.reconnecting = PlaybackService.reconnecting && player.playWhenReady
+        state.hasError = player.playerError != null && !state.reconnecting
         state.sleepEndsAt = PlaybackService.sleepEndsAt
+        val station = Stations.byId(player.currentMediaItem?.mediaId)
+        state.nowPlaying = station?.let { PlaybackService.songTitle(player.mediaMetadata, it) }
     }
 
     private fun askNotificationPermission() {
@@ -167,6 +183,7 @@ interface RadioActions {
     fun next()
     fun previous()
     fun setSleep(minutes: Int)
+    fun toggleDataSaver()
     fun toggleFavorite(station: Station)
     fun share(station: Station)
 }

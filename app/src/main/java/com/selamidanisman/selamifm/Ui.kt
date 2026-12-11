@@ -1,7 +1,14 @@
 package com.selamidanisman.selamifm
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -77,6 +84,7 @@ private val Gold = Color(0xFFE8B04A)
 private val Muted = Color(0xFF5A4D45)
 private val Groove = Color(0xFF3A302B)
 private val Anton = FontFamily(Font(R.font.anton))
+private val CurtainDark = Color(0xFF6E0C16)
 
 private enum class Screen { SPLASH, HOME, PLAYER, ALL }
 
@@ -116,7 +124,7 @@ fun SelamiApp(state: RadioState, actions: RadioActions) {
 
     LaunchedEffect(Unit) {
         if (screen == Screen.SPLASH) {
-            delay(1600)
+            delay(2700)
             screen = Screen.HOME
         }
     }
@@ -136,7 +144,15 @@ fun SelamiApp(state: RadioState, actions: RadioActions) {
 /* ---------- Açılış ---------- */
 
 @Composable
-internal fun SplashScreen() {
+internal fun SplashScreen(curtain: Boolean = true) {
+    Box(Modifier.fillMaxSize()) {
+        SplashContent()
+        if (curtain) Curtain()
+    }
+}
+
+@Composable
+private fun SplashContent() {
     Column(
         Modifier.fillMaxSize().background(Red),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -156,6 +172,44 @@ internal fun SplashScreen() {
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().background(Ink).navigationBarsPadding().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
             T("BURSA NİLÜFER’DEN", Gold, 11.sp, bold = true, spacing = 2.sp)
+        }
+    }
+}
+
+/** A cinema curtain that parts to reveal the poster. */
+@Composable
+private fun Curtain() {
+    val open = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(350)
+        open.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val half = size.width / 2
+        val shift = half * open.value
+        val folds = 6
+        val fold = half / folds
+        for (side in 0..1) {
+            val left = if (side == 0) -shift else half + shift
+            for (i in 0 until folds) {
+                val x = left + i * fold
+                drawRect(
+                    Brush.horizontalGradient(
+                        0f to CurtainDark, 0.45f to Red, 0.55f to Red, 1f to CurtainDark,
+                        startX = x, endX = x + fold,
+                    ),
+                    topLeft = Offset(x, 0f),
+                    size = androidx.compose.ui.geometry.Size(fold + 1f, size.height),
+                )
+            }
+            // gold fringe along the bottom hem
+            drawRect(Gold, Offset(left, size.height - 14.dp.toPx()), androidx.compose.ui.geometry.Size(half, 6.dp.toPx()))
+        }
+        // the valance across the top rolls up as the curtain opens
+        val valance = 54.dp.toPx() * (1f - open.value)
+        if (valance > 0f) {
+            drawRect(CurtainDark, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, valance))
+            drawRect(Gold, Offset(0f, valance), androidx.compose.ui.geometry.Size(size.width, 4.dp.toPx()))
         }
     }
 }
@@ -200,6 +254,7 @@ internal fun HomeScreen(
                     ) { T("TÜM RADYOLAR · TÜRKİYE GENELİ · BURSA", Ink, 15.sp, anton = true, spacing = 0.5.sp) }
                 }
             }
+            item { DataSaverRow(state.dataSaver) { actions.toggleDataSaver() } }
             item { Spacer(Modifier.height(12.dp)) }
         }
         val current = Stations.byId(state.currentId)
@@ -291,7 +346,7 @@ private fun MiniPlayer(station: Station, state: RadioState, actions: RadioAction
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             T(station.name, Cream, 17.sp, anton = true, spacing = 0.3.sp, maxLines = 1)
-            T(statusText(state), Gold, 12.sp, maxLines = 1)
+            T(state.nowPlaying?.takeIf { state.isPlaying } ?: statusText(state), Gold, 12.sp, maxLines = 1)
         }
         Box(
             Modifier.size(48.dp).background(Red, CircleShape).clickable { actions.toggle() },
@@ -301,10 +356,29 @@ private fun MiniPlayer(station: Station, state: RadioState, actions: RadioAction
 }
 
 private fun statusText(state: RadioState): String = when {
+    state.reconnecting -> "Bağlantı koptu · yeniden bağlanıyor…"
     state.hasError -> "Yayın alınamadı · tekrar dene"
     state.buffering -> "Bağlanıyor…"
     state.isPlaying -> "Canlı yayında"
     else -> "Duraklatıldı"
+}
+
+@Composable
+private fun DataSaverRow(on: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(IntrinsicSize.Min).background(Paper).border(2.dp, Ink)
+            .clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(64.dp).fillMaxHeight().background(if (on) Red else Ink), contentAlignment = Alignment.Center) {
+            T(if (on) "AÇIK" else "KAPALI", Cream, 14.sp, anton = true, spacing = 0.5.sp)
+        }
+        DashedLine()
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            T("VERİ TASARRUFU", Ink, 16.sp, anton = true, spacing = 0.5.sp)
+            T("Destekleyen radyolarda düşük kalite yayın, daha az mobil veri", Muted, 12.sp)
+        }
+    }
 }
 
 /* ---------- Çalan radyo ---------- */
@@ -338,9 +412,11 @@ internal fun PlayerScreen(state: RadioState, actions: RadioActions, onBack: () -
                     T("SELAMİ FM", Ink, 8.sp, bold = true, spacing = 1.5.sp)
                 }
             }
+            Tonearm(down = state.isPlaying || state.buffering, modifier = Modifier.size(300.dp).offset(x = 40.dp))
             Box(Modifier.align(Alignment.BottomStart).padding(16.dp).background(Ink).padding(horizontal = 10.dp, vertical = 5.dp)) {
                 T(
                     when {
+                        state.reconnecting -> "● YENİDEN BAĞLANIYOR…"
                         state.hasError -> "● YAYIN ALINAMADI"
                         state.buffering -> "● BAĞLANIYOR…"
                         state.isPlaying -> "● CANLI YAYIN"
@@ -350,7 +426,11 @@ internal fun PlayerScreen(state: RadioState, actions: RadioActions, onBack: () -
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp), verticalAlignment = Alignment.Top) {
+        MarqueeStrip(
+            if (state.nowPlaying != null && state.isPlaying) "ŞİMDİ ÇALIYOR: ${state.nowPlaying}"
+            else "${station.name} · ${station.meta.uppercase()} · SELAMİ DANIŞMAN TAKDİM EDER",
+        )
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 T(station.name, Ink, 42.sp, anton = true, lineHeight = 44.sp, maxLines = 2)
                 T(station.meta + " · " + groupLabel(station.group), Muted, 14.sp)
@@ -509,6 +589,53 @@ internal fun AllScreen(state: RadioState, onOpen: (Station) -> Unit, onBack: () 
             }
             item { Spacer(Modifier.navigationBarsPadding()) }
         }
+    }
+}
+
+/** A cinema-sign strip that scrolls the song name. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MarqueeStrip(text: String) {
+    Row(
+        Modifier.fillMaxWidth().background(Ink).padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(horizontal = 12.dp).size(8.dp).background(Gold, CircleShape))
+        Box(Modifier.weight(1f).clipToBounds()) {
+            T(
+                "$text   ★   $text   ★   ", Gold, 16.sp, anton = true, spacing = 0.8.sp, maxLines = 1,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 600, velocity = 40.dp),
+            )
+        }
+        Box(Modifier.padding(horizontal = 12.dp).size(8.dp).background(Gold, CircleShape))
+    }
+}
+
+/** The record player's arm: on the record while it plays, lifted off when it stops. */
+@Composable
+private fun Tonearm(down: Boolean, modifier: Modifier = Modifier) {
+    val angle by animateFloatAsState(if (down) 0f else -18f, tween(900, easing = FastOutSlowInEasing), label = "arm")
+    Canvas(modifier) {
+        val u = size.minDimension / 300f
+        val pivot = Offset(270 * u, 26 * u)
+        rotate(angle, pivot) {
+            val elbow = Offset(255 * u, 150 * u)
+            val head = Offset(196 * u, 188 * u)
+            drawLine(Ink, pivot, elbow, strokeWidth = 9 * u, cap = StrokeCap.Round)
+            drawLine(Ink, elbow, head, strokeWidth = 9 * u, cap = StrokeCap.Round)
+            drawLine(Paper, pivot, elbow, strokeWidth = 5 * u, cap = StrokeCap.Round)
+            drawLine(Paper, elbow, head, strokeWidth = 5 * u, cap = StrokeCap.Round)
+            // headshell
+            rotate(-35f, head) {
+                drawRect(Ink, Offset(head.x - 12 * u, head.y - 7 * u), androidx.compose.ui.geometry.Size(28 * u, 18 * u))
+                drawRect(Gold, Offset(head.x - 9 * u, head.y - 4 * u), androidx.compose.ui.geometry.Size(22 * u, 12 * u))
+            }
+            // counterweight behind the pivot
+            drawRect(Ink, Offset(pivot.x - 9 * u, pivot.y - 34 * u), androidx.compose.ui.geometry.Size(18 * u, 22 * u))
+        }
+        drawCircle(Ink, 20 * u, pivot)
+        drawCircle(Gold, 13 * u, pivot)
+        drawCircle(Ink, 5 * u, pivot)
     }
 }
 
