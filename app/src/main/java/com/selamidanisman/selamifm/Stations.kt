@@ -115,6 +115,23 @@ object Stations {
             "https://radyo.yayin.com.tr:6038/")),
     )
 
+    /** Each station's own colour (dark enough for cream words on it). */
+    private val colors = mapOf(
+        "kralfm" to 0xFFC8202F, "babaradyo" to 0xFF8A5A12, "damarturk" to 0xFF8E1F35,
+        "arabeskfm" to 0xFF7A4A1E, "arabeskinmerkezi" to 0xFF5C1424, "efkar" to 0xFF3A3270,
+        "radyo7arabesk" to 0xFF9A3412, "ferdimuslumorhan" to 0xFF6B2A4A, "arabeskland" to 0xFF245058,
+        "arabeskvadisi" to 0xFF2E5E2A, "ulusalarabesk" to 0xFFA0283A, "hemdem" to 0xFF5A3B2A,
+        "meyhane" to 0xFF1F5C4C, "kralturk" to 0xFFB0242F, "gurbetci" to 0xFF2F4D6B,
+        "istanbulunsesi" to 0xFF4E2A6B, "gozdefm" to 0xFF7A2E1E, "silhouttearabesk" to 0xFF2B2B4E,
+        "arabeskturkiye" to 0xFF8E2A1A,
+        "powerturk" to 0xFF3A3270, "superfm" to 0xFF245058, "slowturk" to 0xFF5A3B2A,
+        "joyturk" to 0xFF6B2A4A, "bestfm" to 0xFF2E5E2A, "kralpop" to 0xFFA0283A,
+        "fenomen" to 0xFF2F4D6B, "trtturku" to 0xFF7A4A1E,
+        "bursafm" to 0xFF4E2A6B, "uludagfm" to 0xFF1F5C4C, "radyoturk" to 0xFF8A5A12, "radyo16" to 0xFF2B2B4E,
+    )
+
+    fun colorOf(id: String?): Long = colors[id] ?: 0xFFC8202F
+
     fun byId(id: String?): Station? = all.firstOrNull { it.id == id }
     fun indexOf(id: String): Int = all.indexOfFirst { it.id == id }
 }

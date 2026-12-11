@@ -1,0 +1,64 @@
+name: Radyo testi (emülatör)
+
+on:
+  push:
+    branches: ["test/**"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle, yazı tipi ve ikonlar
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          mkdir -p app/src/main/res/font
+          curl -sSL -o app/src/main/res/font/anton.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf
+          pip install --quiet pillow
+          python3 tools/make_icons.py
+
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test APK'larını derle
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
+
+      - name: Emülatörde test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: |
+            adb logcat -c || true
+            gradle --no-daemon connectedDebugAndroidTest || echo "TEST_FAILED=1" >> "$GITHUB_ENV"
+            adb logcat -d -s SELAMI_TEST:I > radyo-sonuc.txt || true
+
+      - name: Sonuçları yaz
+        if: always()
+        run: |
+          sed -n 's/.*SELAMI_TEST: //p' radyo-sonuc.txt > sonuc.txt || true
+          cat sonuc.txt
+          { echo '## Selami FM radyo testi'; echo '```'; cat sonuc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          msg=$(sed ':a;N;$!ba;s/\n/%0A/g' sonuc.txt)
+          echo "::notice title=Radyo testi::${msg}"
+          for f in app/build/outputs/androidTest-results/connected/**/*.xml app/build/outputs/androidTest-results/connected/*.xml; do
+            [ -f "$f" ] && grep -o '<failure message="[^"]*"' "$f" | head -3 | sed 's/<failure message=/::warning title=Test hatası::/' || true
+          done
+          if [ "${TEST_FAILED:-0}" = "1" ]; then echo "::warning title=Test::Bazı testler başarısız"; fi

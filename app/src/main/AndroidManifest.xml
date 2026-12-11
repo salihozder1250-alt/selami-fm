@@ -40,7 +40,7 @@
         <receiver
             android:name=".SelamiWidget"
             android:exported="true"
-            android:label="Selami FM">
+            android:label="Selami FM şerit">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -48,5 +48,40 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/selami_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".SelamiWidgetSmall"
+            android:exported="true"
+            android:label="Selami FM plak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/selami_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".SelamiWidgetFav"
+            android:exported="true"
+            android:label="Selami FM favoriler">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/selami_widget_fav_info" />
+        </receiver>
+
+        <service
+            android:name=".SelamiDream"
+            android:exported="true"
+            android:label="@string/dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

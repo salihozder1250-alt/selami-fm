@@ -1,13 +1,20 @@
 package com.selamidanisman.selamifm
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings as AndroidSettings
+import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -33,12 +40,39 @@ class RadioState {
     var reconnecting by mutableStateOf(false)
     var nowPlaying by mutableStateOf<String?>(null)
     var dataSaver by mutableStateOf(false)
+    var themeMode by mutableStateOf(ThemeMode.AUTO)
+    var nightStart by mutableStateOf(21 * 60)
+    var nightEnd by mutableStateOf(7 * 60)
+    var bedsideOnCharge by mutableStateOf(true)
+    /** Set when the phone is plugged in while the radio plays. */
+    var bedsideRequest by mutableStateOf(false)
     val favorites = mutableStateListOf<String>()
+}
+
+enum class WidgetKind { SMALL, FAV, STRIP }
+
+interface RadioActions {
+    fun play(station: Station)
+    fun toggle()
+    fun next()
+    fun previous()
+    fun setSleep(minutes: Int)
+    fun toggleDataSaver()
+    fun toggleFavorite(station: Station)
+    fun share(station: Station)
+    fun setThemeMode(mode: ThemeMode) {}
+    fun setNightStart(minutes: Int) {}
+    fun setNightEnd(minutes: Int) {}
+    fun setBedsideOnCharge(on: Boolean) {}
+    fun openDreamSettings() {}
+    fun pinWidget(kind: WidgetKind) {}
+    fun setBedsideActive(active: Boolean) {}
 }
 
 class MainActivity : ComponentActivity() {
 
     private val state = RadioState()
+    private lateinit var settings: Settings
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private val controller: MediaController?
         get() = controllerFuture?.takeIf { it.isDone && !it.isCancelled }?.let {
@@ -49,15 +83,27 @@ class MainActivity : ComponentActivity() {
         override fun onEvents(player: Player, events: Player.Events) = sync(player)
     }
 
+    /** Plugged in while the radio plays: ask for the bedside screen. */
+    private val powerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_POWER_CONNECTED) maybeBedside()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        settings = Settings(this)
         val prefs = getSharedPreferences(PlaybackService.PREFS, Context.MODE_PRIVATE)
         state.favorites.addAll(prefs.getStringSet("favorites", emptySet()) ?: emptySet())
-        state.dataSaver = prefs.getBoolean(PlaybackService.KEY_DATA_SAVER, false)
+        state.dataSaver = settings.dataSaver
+        state.themeMode = settings.themeMode
+        state.nightStart = settings.nightStart
+        state.nightEnd = settings.nightEnd
+        state.bedsideOnCharge = settings.bedsideOnCharge
 
         setContent {
             SelamiApp(
@@ -72,11 +118,12 @@ class MainActivity : ComponentActivity() {
                         if (state.favorites.contains(station.id)) state.favorites.remove(station.id)
                         else state.favorites.add(station.id)
                         prefs.edit().putStringSet("favorites", state.favorites.toSet()).apply()
+                        Widgets.renderFromPrefs(this@MainActivity)
                     }
                     override fun toggleDataSaver() {
                         val on = !state.dataSaver
                         state.dataSaver = on
-                        prefs.edit().putBoolean(PlaybackService.KEY_DATA_SAVER, on).apply()
+                        settings.dataSaver = on
                         controller?.sendCustomCommand(
                             SessionCommand(PlaybackService.CMD_DATA_SAVER, Bundle.EMPTY),
                             Bundle().apply { putBoolean(PlaybackService.ARG_ON, on) },
@@ -87,6 +134,28 @@ class MainActivity : ComponentActivity() {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                         startActivity(Intent.createChooser(send, "Paylaş"))
                     }
+                    override fun setThemeMode(mode: ThemeMode) {
+                        state.themeMode = mode
+                        settings.themeMode = mode
+                    }
+                    override fun setNightStart(minutes: Int) {
+                        state.nightStart = minutes
+                        settings.nightStart = minutes
+                    }
+                    override fun setNightEnd(minutes: Int) {
+                        state.nightEnd = minutes
+                        settings.nightEnd = minutes
+                    }
+                    override fun setBedsideOnCharge(on: Boolean) {
+                        state.bedsideOnCharge = on
+                        settings.bedsideOnCharge = on
+                    }
+                    override fun openDreamSettings() {
+                        runCatching { startActivity(Intent(AndroidSettings.ACTION_DREAM_SETTINGS)) }
+                            .onFailure { runCatching { startActivity(Intent(AndroidSettings.ACTION_DISPLAY_SETTINGS)) } }
+                    }
+                    override fun pinWidget(kind: WidgetKind) = pin(kind)
+                    override fun setBedsideActive(active: Boolean) = bedsideWindow(active)
                 },
             )
         }
@@ -101,11 +170,16 @@ class MainActivity : ComponentActivity() {
             controller?.let {
                 it.addListener(listener)
                 sync(it)
+                maybeBedside()
             }
         }, MoreExecutors.directExecutor())
+        ContextCompat.registerReceiver(
+            this, powerReceiver, IntentFilter(Intent.ACTION_POWER_CONNECTED), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onStop() {
+        runCatching { unregisterReceiver(powerReceiver) }
         controller?.removeListener(listener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -123,6 +197,43 @@ class MainActivity : ComponentActivity() {
         state.sleepEndsAt = PlaybackService.sleepEndsAt
         val station = Stations.byId(player.currentMediaItem?.mediaId)
         state.nowPlaying = station?.let { PlaybackService.songTitle(player.mediaMetadata, it) }
+    }
+
+    private fun isCharging(): Boolean {
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return false
+        return battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+    }
+
+    private fun maybeBedside() {
+        val c = controller ?: return
+        if (settings.bedsideOnCharge && c.playWhenReady && isCharging()) state.bedsideRequest = true
+    }
+
+    /** The bedside screen stays on and dims itself; normal brightness comes back when it closes. */
+    private fun bedsideWindow(active: Boolean) {
+        val lp = window.attributes
+        if (active) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            lp.screenBrightness = 0.2f
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        window.attributes = lp
+    }
+
+    private fun pin(kind: WidgetKind) {
+        val cls = when (kind) {
+            WidgetKind.SMALL -> SelamiWidgetSmall::class.java
+            WidgetKind.FAV -> SelamiWidgetFav::class.java
+            WidgetKind.STRIP -> SelamiWidget::class.java
+        }
+        val manager = AppWidgetManager.getInstance(this)
+        val ok = Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported &&
+            manager.requestPinAppWidget(ComponentName(this, cls), null, null)
+        if (!ok) {
+            Toast.makeText(this, "Ana ekranda boş bir yere basılı tut → Widget'lar → Selami FM", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun askNotificationPermission() {
@@ -175,15 +286,4 @@ class MainActivity : ComponentActivity() {
         )
         state.sleepEndsAt = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
     }
-}
-
-interface RadioActions {
-    fun play(station: Station)
-    fun toggle()
-    fun next()
-    fun previous()
-    fun setSleep(minutes: Int)
-    fun toggleDataSaver()
-    fun toggleFavorite(station: Station)
-    fun share(station: Station)
 }

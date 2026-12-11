@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">Selami FM</string>
-    <string name="widget_description">Radyoyu ana ekrandan çal, durdur, değiştir</string>
+    <string name="widget_description">Şerit: radyoyu ana ekrandan çal, durdur, değiştir</string>
+    <string name="widget_small_description">Plak: radyonun kapağı ve çal düğmesi</string>
+    <string name="widget_fav_description">Favoriler: en sevdiğin dört radyo, dokununca çalar</string>
+    <string name="dream_label">Selami FM pikap</string>
 </resources>

@@ -16,7 +16,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -60,7 +65,17 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        player = ExoPlayer.Builder(this)
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setAudioProcessors(arrayOf<AudioProcessor>(TeeAudioProcessor(AudioLevel)))
+                .build()
+        }
+
+        player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(this)
                     .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
@@ -110,7 +125,10 @@ class PlaybackService : MediaSessionService() {
                 refreshWidget()
             }
 
-            override fun onIsPlayingChanged(isPlaying: Boolean) = refreshWidget()
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) AudioLevel.reset()
+                refreshWidget()
+            }
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) = refreshWidget()
         })
 
@@ -217,7 +235,7 @@ class PlaybackService : MediaSessionService() {
             player.isPlaying -> "Canlı yayında"
             else -> station.meta
         }
-        SelamiWidget.render(this, station.name, line, player.isPlaying || reconnecting ||
+        Widgets.renderAll(this, station, line, player.isPlaying || reconnecting ||
             (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING))
     }
 
@@ -240,7 +258,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
-        SelamiWidget.render(this, null, null, false)
+        Widgets.renderAll(this, null, null, false)
         super.onDestroy()
     }
 

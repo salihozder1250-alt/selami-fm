@@ -43,9 +43,10 @@ object Artwork {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val anton = runCatching { ResourcesCompat.getFont(context, R.font.anton) }.getOrNull() ?: Typeface.DEFAULT_BOLD
 
-        // red poster with a Yeşilçam sunburst
-        c.drawColor(RED)
-        p.color = RAY
+        // the station's colour as a Yeşilçam sunburst poster
+        val base = Stations.colorOf(station?.id).toInt()
+        c.drawColor(base)
+        p.color = darker(base, 0.82f)
         val rays = 24
         for (i in 0 until rays step 2) {
             val a0 = 2 * Math.PI * i / rays
@@ -76,13 +77,13 @@ object Artwork {
         // gold label with the station's name
         p.style = Paint.Style.FILL
         val lr = r * 0.5f
-        p.color = GOLD; c.drawCircle(cx, cy, lr, p)
+        p.color = mix(base, Color.WHITE, 0.5f); c.drawCircle(cx, cy, lr, p)
         p.color = INK; c.drawCircle(cx, cy, s * 0.012f, p)
 
         val name = station?.name ?: "SELAMİ FM"
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = anton
-            color = INK
+            color = mix(base, Color.BLACK, 0.65f)
             textAlign = Paint.Align.CENTER
         }
         // pick the 1, 2 or 3-line split that lets the name be largest on the label
@@ -131,8 +132,12 @@ object Artwork {
         return out
     }
 
-    private val RED = Color.rgb(200, 32, 47)
-    private val RAY = Color.rgb(176, 24, 38)
+    private fun darker(c: Int, f: Float) = Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
+    private fun mix(a: Int, b: Int, t: Float) = Color.rgb(
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
+        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
+        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt(),
+    )
     private val INK = Color.rgb(27, 21, 18)
     private val GOLD = Color.rgb(232, 176, 74)
     private val GROOVE = Color.rgb(70, 58, 52)
