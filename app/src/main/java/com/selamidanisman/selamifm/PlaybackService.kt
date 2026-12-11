@@ -329,18 +329,25 @@ class PlaybackService : MediaSessionService() {
                 .build()
         }
 
+        /** Lower case, Turkish letters folded and spaces dropped, for comparing names. */
+        private fun plain(s: String): String = s.lowercase(java.util.Locale("tr"))
+            .replace('ı', 'i').replace('ğ', 'g').replace('ü', 'u').replace('ş', 's').replace('ö', 'o').replace('ç', 'c')
+            .replace("’", "").replace("'", "").replace(" ", "")
+
         /** The song name a station sends with its stream, if it sends one. */
         fun songTitle(meta: MediaMetadata, station: Station): String? =
             cleanSong(meta.title?.toString().orEmpty(), station)
 
         /** Drops empty titles, the station's own name, adverts' web addresses and similar. */
         fun cleanSong(raw: String, station: Station): String? {
-            val t = raw.trim().trim('-', '–', ' ')
+            val t = raw.trim().replace(Regex("\\.(mp3|m4a|aac|ogg|wav)$", RegexOption.IGNORE_CASE), "")
+                .trim('-', '–', ' ')
             if (t.length < 3) return null
-            if (t.equals(station.name, ignoreCase = true)) return null
-            val low = t.lowercase()
+            val low = plain(t)
+            val name = plain(station.name)
+            if (low == name) return null
             if (low.startsWith("http") || low.contains("www.") || low.contains(".com")) return null
-            if (low.replace(" ", "").contains(station.name.lowercase().replace(" ", "")) && t.length < station.name.length + 6) return null
+            if (low.contains(name) && low.length < name.length + 6) return null
             return t
         }
     }
