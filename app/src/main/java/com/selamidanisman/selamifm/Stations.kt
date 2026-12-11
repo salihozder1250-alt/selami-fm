@@ -22,6 +22,7 @@ data class Station(
                     .setArtist("Selami FM · $meta")
                     .setStation(name)
                     .setIsPlayable(true)
+                    .setArtworkUri(Artwork.uri(id))
                     .setExtras(extras)
                     .build()
             )
