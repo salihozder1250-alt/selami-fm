@@ -38,8 +38,9 @@ object Stations {
     const val DAMAR = "DAMAR & ARABESK"
     const val TURKIYE = "TÜRKİYE GENELİ"
     const val BURSA = "BURSA YEREL"
+    const val DINI = "İLAHİ & DİNİ"
 
-    val groups = listOf(DAMAR, TURKIYE, BURSA)
+    val groups = listOf(DAMAR, TURKIYE, DINI, BURSA)
 
     val all: List<Station> = listOf(
         Station("kralfm", "KRAL FM", "Arabesk · Fantezi", DAMAR, listOf(
@@ -113,6 +114,30 @@ object Stations {
             "https://radyo.yayindakiler.com:4028/;")),
         Station("radyo16", "RADYO 16", "96.3 FM · Karışık", BURSA, listOf(
             "https://radyo.yayin.com.tr:6038/")),
+
+        Station("vav", "VAV RADYO", "Sohbet · İlahi", DINI, listOf(
+            "https://trkvz-radyolar.ercdn.net/radyovav/playlist.m3u8")),
+        Station("diyanetradyo", "DİYANET RADYO", "Sohbet · Dini yayın", DINI, listOf(
+            "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c1171d7d2a.smil/playlist.m3u8")),
+        Station("diyanetkuran", "DİYANET KUR’AN", "Kur’an-ı Kerim", DINI, listOf(
+            "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c14192aa92.smil/playlist.m3u8")),
+        Station("radyokuran", "RADYO KUR’AN", "Kur’an-ı Kerim", DINI, listOf(
+            "https://anadolu.liderhost.com.tr:8555/stream")),
+        Station("radyomeal", "KUR’AN MEALİ", "Türkçe meal", DINI, listOf(
+            "https://anadolu.liderhost.com.tr:10995/;")),
+        Station("radyoilahi", "RADYO İLAHİ", "İlahi", DINI, listOf(
+            "https://anadolu.liderhost.com.tr:10994/;")),
+        Station("radyonida", "RADYO NİDA", "İlahi", DINI, listOf(
+            "https://anadolu.liderhost.com.tr/8106/stream")),
+        Station("akra", "AKRA FM", "Sohbet · İlahi", DINI, listOf(
+            "https://cdn.akra.media/akracanli2/_definst_/livestream_aac/playlist.m3u8",
+            "https://d3r5bwwuab2v60.cloudfront.net/akracanli2/_definst_/livestream_aac/playlist.m3u8")),
+        Station("lalegul", "LALEGÜL FM", "Sohbet · İlahi", DINI, listOf(
+            "https://icecast.netmedya.net/lalegulfm")),
+        Station("semerkand", "SEMERKAND RADYO", "Sohbet · İlahi", DINI, listOf(
+            "https://mtisvwurbfcyslive.mediatriple.net/mtisvwurbfcyslive/broadcast_58e23cb112296.smil/Playlist.m3u8")),
+        Station("mekke", "MEKKE FM", "İlahi · Dini müzik", DINI, listOf(
+            "https://radyodinle.cansuyufm.com/17175/stream")),
     )
 
     /** Each station's own colour (dark enough for cream words on it). */
@@ -127,6 +152,10 @@ object Stations {
         "powerturk" to 0xFF3A3270, "superfm" to 0xFF245058, "slowturk" to 0xFF5A3B2A,
         "joyturk" to 0xFF6B2A4A, "bestfm" to 0xFF2E5E2A, "kralpop" to 0xFFA0283A,
         "fenomen" to 0xFF2F4D6B, "trtturku" to 0xFF7A4A1E,
+        "vav" to 0xFF1F5C4C, "diyanetradyo" to 0xFF245058, "diyanetkuran" to 0xFF2E5E2A,
+        "radyokuran" to 0xFF1E4A3A, "radyomeal" to 0xFF2F4D6B, "radyoilahi" to 0xFF3A3270,
+        "radyonida" to 0xFF2B4E5E, "akra" to 0xFF5A3B2A, "lalegul" to 0xFF8E1F35,
+        "semerkand" to 0xFF3E5A2A, "mekke" to 0xFF6B4A1E,
         "bursafm" to 0xFF4E2A6B, "uludagfm" to 0xFF1F5C4C, "radyoturk" to 0xFF8A5A12, "radyo16" to 0xFF2B2B4E,
     )
 

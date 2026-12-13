@@ -264,6 +264,7 @@ internal fun HomeScreen(
 ) {
     val p = LocalPalette.current
     val damar = Stations.all.filter { it.group == Stations.DAMAR }
+    val dini = Stations.all.filter { it.group == Stations.DINI }
     val favs = Stations.all.filter { state.favorites.contains(it.id) }
     Column(Modifier.fillMaxSize().background(p.bg)) {
         Row(
@@ -280,6 +281,10 @@ internal fun HomeScreen(
             items(damar.size) { i ->
                 TicketRow(i + 1, damar[i], playing = state.currentId == damar[i].id) { onOpen(damar[i]) }
             }
+            item { SectionTitle("İLAHİ & DİNİ", "TÜMÜ →", onAll) }
+            items(dini.size) { i ->
+                TicketRow(i + 1, dini[i], playing = state.currentId == dini[i].id) { onOpen(dini[i]) }
+            }
             if (favs.isNotEmpty()) {
                 item { SectionTitle("FAVORİLERİN", null, {}) }
                 items(favs.size) { i ->
@@ -291,7 +296,7 @@ internal fun HomeScreen(
                     Box(
                         Modifier.fillMaxWidth().border(2.dp, p.border).clickable(onClick = onAll).padding(14.dp),
                         contentAlignment = Alignment.Center,
-                    ) { T("TÜM RADYOLAR · TÜRKİYE GENELİ · BURSA", p.text, 15.sp, anton = true, spacing = 0.5.sp) }
+                    ) { T("TÜM RADYOLAR · TÜRKİYE · BURSA", p.text, 15.sp, anton = true, spacing = 0.5.sp) }
                 }
             }
             item { DataSaverRow(state.dataSaver) { actions.toggleDataSaver() } }
@@ -543,6 +548,7 @@ internal fun PlayerScreen(
 private fun groupLabel(group: String) = when (group) {
     Stations.DAMAR -> "Damar"
     Stations.TURKIYE -> "Türkiye geneli"
+    Stations.DINI -> "İlahi & dini"
     else -> "Bursa"
 }
 
