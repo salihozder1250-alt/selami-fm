@@ -134,8 +134,6 @@ object Stations {
             "https://d3r5bwwuab2v60.cloudfront.net/akracanli2/_definst_/livestream_aac/playlist.m3u8")),
         Station("lalegul", "LALEGÜL FM", "Sohbet · İlahi", DINI, listOf(
             "https://icecast.netmedya.net/lalegulfm")),
-        Station("semerkand", "SEMERKAND RADYO", "Sohbet · İlahi", DINI, listOf(
-            "https://mtisvwurbfcyslive.mediatriple.net/mtisvwurbfcyslive/broadcast_58e23cb112296.smil/Playlist.m3u8")),
         Station("mekke", "MEKKE FM", "İlahi · Dini müzik", DINI, listOf(
             "https://radyodinle.cansuyufm.com/17175/stream")),
     )
